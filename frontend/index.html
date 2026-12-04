@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KPI测算汇总</title>
+<link rel="icon" type="image/png" href="data:image/png;base64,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">
+<link rel="stylesheet" href="src/css/app.css">
+</head>
+<body>
+<div class="app">
+  <nav class="app-menubar" id="appMenubar" aria-label="主菜单">
+    <div class="menu">
+      <button class="menu-title" type="button" aria-haspopup="true" aria-expanded="false">文件</button>
+      <div class="menu-panel">
+        <button class="menu-item" type="button" data-action="reset">清空数据</button>
+        <div class="menu-sep"></div>
+        <button class="menu-item checked" type="button" data-action="toggleHold">沿用模板已有考核得分</button>
+      </div>
+    </div>
+    <div class="menu">
+      <button class="menu-title" type="button" aria-haspopup="true" aria-expanded="false">导入</button>
+      <div class="menu-panel">
+        <button class="menu-item" type="button" data-action="importRatio">导入完成率表…</button>
+        <button class="menu-item" type="button" data-action="importKpi">导入部门KPI表…</button>
+      </div>
+    </div>
+    <div class="menu">
+      <button class="menu-title" type="button" aria-haspopup="true" aria-expanded="false">视图</button>
+      <div class="menu-panel">
+        <button class="menu-item checked" type="button" data-action="view" data-view="kpi">KPI 指标明细</button>
+        <button class="menu-item" type="button" data-action="view" data-view="summary">汇总表</button>
+      </div>
+    </div>
+    <div class="menu">
+      <button class="menu-title" type="button" aria-haspopup="true" aria-expanded="false">导出</button>
+      <div class="menu-panel">
+        <button class="menu-item" type="button" data-action="exportOne" disabled>导出当前考核表</button>
+        <button class="menu-item" type="button" data-action="exportPersons" disabled>导出全部考核表</button>
+        <button class="menu-item" type="button" data-action="exportAll" disabled>导出汇总表</button>
+      </div>
+    </div>
+    <div class="menu">
+      <button class="menu-title" type="button" aria-haspopup="true" aria-expanded="false">帮助</button>
+      <div class="menu-panel">
+        <button class="menu-item" type="button" data-action="help">使用说明</button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="app-tabs" id="viewSwitch" role="tablist">
+    <button class="vsw active" type="button" data-view="kpi" role="tab">KPI 指标明细</button>
+    <button class="vsw" type="button" data-view="summary" role="tab">汇总表</button>
+  </div>
+
+  <div class="app-body">
+    <main class="layout" id="viewKpi">
+      <aside class="side">
+        <button class="side-toggle" id="sideToggle" type="button" title="收起 / 展开上传与核对区">
+          <span class="st-ic">‹</span><span class="st-tx">收起</span>
+        </button>
+
+        <div class="upload-row">
+          <section class="card upload-tile">
+            <div class="card-head">
+              <h2>1. 完成率表</h2>
+            </div>
+            <div class="drop" id="dzRatio">
+              <input type="file" id="fileRatio" accept=".xlsx,.xls,.csv" hidden>
+              <svg class="up-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 15.5V3.8"></path>
+                <path d="M6.8 9 12 3.8 17.2 9"></path>
+                <path d="M4 15.2v3.6A1.6 1.6 0 0 0 5.6 20.4h12.8a1.6 1.6 0 0 0 1.6-1.6v-3.6"></path>
+              </svg>
+            </div>
+          </section>
+
+          <div class="file-chip" id="chipRatio" hidden></div>
+
+          <section class="card upload-tile">
+            <div class="card-head">
+              <h2>2. 部门KPI表</h2>
+            </div>
+            <div class="drop" id="dzKpi">
+              <input type="file" id="fileKpi" accept=".xlsx,.xls" multiple hidden>
+              <svg class="up-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 15.5V3.8"></path>
+                <path d="M6.8 9 12 3.8 17.2 9"></path>
+                <path d="M4 15.2v3.6A1.6 1.6 0 0 0 5.6 20.4h12.8a1.6 1.6 0 0 0 1.6-1.6v-3.6"></path>
+              </svg>
+            </div>
+          </section>
+        </div>
+        <div class="file-list" id="kpiList"></div>
+
+        <section class="card grow" id="ratioCard" hidden>
+          <div class="card-head">
+            <h2>3. 完成率核对</h2>
+            <span class="hint">可直接改百分比</span>
+          </div>
+          <div class="ratio-wrap">
+            <table class="ratio-table" id="ratioTable"></table>
+          </div>
+        </section>
+      </aside>
+
+      <section class="main">
+        <div id="work" hidden>
+          <div class="person-filter" id="personFilter" hidden>
+            <label class="pf-item">部门<select id="deptSelect"></select></label>
+            <label class="pf-item">姓名<select id="personSelect"></select></label>
+          </div>
+
+          <section class="card person-card">        <div class="person-head">
+              <div>
+                <h2 id="pName">—</h2>
+                <p id="pMeta">—</p>
+              </div>
+              <div class="person-act">
+                <button class="btn save-btn" id="btnSavePerson" type="button">保存</button>
+                <div class="person-score">
+                  <div class="score-num" id="pScore">—</div>
+                  <div class="score-label">本月得分</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="kpi-wrap">
+              <table class="kpi-table" id="kpiTable"></table>
+            </div>
+
+            <div class="totals" id="totals"></div>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <section class="view-summary" id="viewSummary" hidden>
+      <div class="sum-bar">
+        <label class="sum-filter">部门筛选<select id="sumDeptSelect"></select></label>
+        <span class="cnt" id="sumCount"></span>
+      </div>
+      <div class="sum-wrap">
+        <table class="sum-table" id="sumTable"></table>
+      </div>
+    </section>
+  </div>
+
+  <footer class="app-statusbar">
+    <span class="sb-item" id="statusLeft">就绪</span>
+    <span class="sb-item grow" id="statusMid"></span>
+  </footer>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+<div class="cell-menu" id="cellMenu" hidden></div>
+
+<!-- 菜单动作依赖的隐藏锚点，保持原有事件绑定不变 -->
+<div hidden aria-hidden="true">
+  <button id="btnReset" type="button">清空</button>
+  <button id="btnExportOne" type="button" disabled>导出当前考核表</button>
+  <button id="btnExportPersons" type="button" disabled>导出全部考核表</button>
+  <button id="btnExportAll" type="button" disabled>导出汇总表</button>
+  <label><input type="checkbox" id="optManualHold" checked></label>
+</div>
+
+<div class="app-modal" id="appModal" hidden>
+  <div class="modal-mask" data-close="1"></div>
+  <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-head">
+      <h2 id="modalTitle">使用说明</h2>
+      <button class="modal-x" id="modalClose" type="button" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<script src="src/js/vendor/xlsx-0.20.3.full.min.js"></script>
+<script src="src/js/xlsx-read-alias.js"></script>
+<script src="src/js/vendor/xlsx.bundle.js"></script>
+<script src="src/js/vendor/fflate.js"></script>
+<script src="../shared/config/app-config.js"></script>
+<script src="../shared/kpi/core.js"></script>
+<script src="src/js/app.js"></script>
+</body>
+</html>
