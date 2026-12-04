@@ -1105,6 +1105,32 @@
     return xml;
   }
 
+  /* 打印设置：横向、缩放到一页宽、水平居中、窄边距，打开即为最佳打印预览 */
+  function patchPrintSetup(xml) {
+    if (/<pageSetUpPr\b[^>]*\/>/.test(xml)) {
+      xml = xml.replace(/<pageSetUpPr\b[^>]*\/>/, '<pageSetUpPr fitToPage="1"/>');
+    } else if (/<sheetPr\b[^>]*\/>/.test(xml)) {
+      xml = xml.replace(/<sheetPr\b([^>]*)\/>/, '<sheetPr$1><pageSetUpPr fitToPage="1"/></sheetPr>');
+    } else if (/<sheetPr\b[^>]*>/.test(xml)) {
+      xml = xml.replace(/<\/sheetPr>/, '<pageSetUpPr fitToPage="1"/></sheetPr>');
+    } else {
+      xml = xml.replace(/(<worksheet\b[^>]*>)/, '$1<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>');
+    }
+    const opts = '<printOptions horizontalCentered="1"/>';
+    const margins = '<pageMargins left="0.25" right="0.25" top="0.45" bottom="0.45" header="0.2" footer="0.2"/>';
+    const setup = '<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>';
+    if (xml.indexOf("<pageMargins") < 0) {
+      if (/<pageSetup\b/.test(xml)) xml = xml.replace(/<pageSetup\b/, margins + "<pageSetup");
+      else if (xml.indexOf("<ignoredErrors") >= 0) xml = xml.replace("<ignoredErrors", margins + "<ignoredErrors");
+      else xml = xml.replace("</worksheet>", margins + "</worksheet>");
+    }
+    if (!/<printOptions\b/.test(xml)) xml = xml.replace("<pageMargins", opts + "<pageMargins");
+    /* pageSetup 必须紧跟 pageMargins（忽略已有位置错误的 pageSetup，按其 schema 顺序重建） */
+    xml = xml.replace(/<pageSetup\b[^>]*\/>/g, "");
+    xml = xml.replace(/(<pageMargins\b[^>]*\/>)/, "$1" + setup);
+    return xml;
+  }
+
   function saveBlob(u8, filename) {
     const blob = new Blob([u8], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
     const url = URL.createObjectURL(blob);
@@ -1118,16 +1144,17 @@
 
   function workbookBytes(wb) {
     const opts = { cellStyles: true, bookType: "xlsx", compression: true };
-    const tplXml = wb && wb.__tplXml;
-    if (!tplXml || !fflate) return new Uint8Array(XLSX.write(wb, Object.assign({ type: "array" }, opts)));
+    const bytes = new Uint8Array(XLSX.write(wb, Object.assign({ type: "array" }, opts)));
+    if (!fflate) return bytes;
     try {
-      const bytes = XLSX.write(wb, Object.assign({ type: "array" }, opts));
-      const zip = fflate.unzipSync(new Uint8Array(bytes));
+      const zip = fflate.unzipSync(bytes);
+      const tplXml = wb && wb.__tplXml;
       const sheets = Object.keys(zip).filter(k => /^xl\/worksheets\/sheet\d+\.xml$/.test(k));
-      if (sheets.length === 1) {
-        const key = sheets[0];
-        zip[key] = fflate.strToU8(patchSheetXml(fflate.strFromU8(zip[key]), tplXml));
-      }
+      sheets.forEach(key => {
+        let xml = fflate.strFromU8(zip[key]);
+        if (tplXml && sheets.length === 1) xml = patchSheetXml(xml, tplXml);
+        zip[key] = fflate.strToU8(patchPrintSetup(xml));
+      });
       /* xlsx-js-style 不写 calcPr，这里补上强制重算，确保打开时公式立即生效 */
       const wbKey = "xl/workbook.xml";
       if (zip[wbKey]) {
@@ -1139,7 +1166,7 @@
       }
       return fflate.zipSync(zip, { level: 6 });
     } catch (e) {
-      return new Uint8Array(XLSX.write(wb, Object.assign({ type: "array" }, opts)));
+      return bytes;
     }
   }
 
@@ -1159,6 +1186,26 @@
   };
   const SUM_HEADS = ["序号", "姓名", "部门", "岗位", "关键事件加减分依据", "加减分", "自评得分",
     "部门负责人\n评定分数", "分管领导\n评定分数", "绩效小组\n评定分数", "公司领导\n评定分数", "本人\n确认签字"];
+
+  /* 按列宽估算换行行数：中文按 2 个字符宽度计，用于自动行高 */
+  function unitWidth(s) {
+    let u = 0;
+    const str = String(s == null ? "" : s).replace(/\r/g, "");
+    for (let i = 0; i < str.length; i++) {
+      const c = str.charCodeAt(i);
+      if (c === 10) continue;
+      u += (c >= 0x2e80 && c <= 0xffef) ? 2 : 1;
+    }
+    return u;
+  }
+
+  function wrappedLines(v, wpx) {
+    const cap = Math.max(4, Math.floor((wpx - 12) / 7));
+    const paras = String(v == null ? "" : v).replace(/\r/g, "").split("\n");
+    let n = 0;
+    paras.forEach(p => { n += Math.max(1, Math.ceil(unitWidth(p) / cap)); });
+    return n;
+  }
 
   /* 生成「管理人员绩效考核结果统计表」：按部门一表，人员块纵向合并 */
   function buildSummaryWorkbook(sheets) {
@@ -1198,14 +1245,16 @@
 
       const ws = XLSX.utils.aoa_to_sheet(rows);
       ws["!merges"] = merges;
-      ws["!cols"] = [{ wpx: 38 }, { wpx: 66 }, { wpx: 84 }, { wpx: 110 }, { wpx: 520 },
-        { wpx: 62 }, { wpx: 62 }, { wpx: 84 }, { wpx: 80 }, { wpx: 80 }, { wpx: 80 }, { wpx: 76 }];
+      ws["!cols"] = [{ wpx: 38 }, { wpx: 66 }, { wpx: 84 }, { wpx: 110 }, { wpx: 500 },
+        { wpx: 130 }, { wpx: 62 }, { wpx: 84 }, { wpx: 80 }, { wpx: 80 }, { wpx: 80 }, { wpx: 76 }];
+      ws["!margins"] = { left: 0.25, right: 0.25, top: 0.45, bottom: 0.45, header: 0.2, footer: 0.2 };
       ws["!rows"] = rows.map((row, i) => {
-        if (i === 0) return { hpx: 32 };
-        if (i === 1) return { hpx: 38 };
-        const ev = String(row[4] == null ? "" : row[4]);
-        const ln = ev.split("\n").length;
-        return { hpx: ln > 1 ? Math.min(120, 16 * ln) : 22 };
+        if (i === 0) return { hpt: 26 };
+        if (i === 1) return { hpt: 32 };
+        if (i === rows.length - 1) return { hpt: 30 };
+        const ev = row[4], ad = row[5];
+        const lines = Math.max(wrappedLines(ev, 500), wrappedLines(ad, 130), 1);
+        return { hpt: Math.max(22, Math.min(408, lines * 13.6 + 6)) };
       });
 
       const last = rows.length - 1;
@@ -1224,9 +1273,10 @@
             ws[addr].s = { font: { name: FONT, sz: 10, bold: true },
               alignment: { horizontal: c <= 5 ? "left" : "center", vertical: "center" }, border: SUM_BORDER };
           } else {
-            const center = c === 0 || c === 1 || c >= 5;
+            const center = c === 0 || c === 1 || c >= 6;
+            const wrap = c === 4 || c === 5;
             ws[addr].s = { font: { name: FONT, sz: 10 },
-              alignment: { horizontal: center ? "center" : "left", vertical: "center", wrapText: c === 4 },
+              alignment: { horizontal: center ? "center" : "left", vertical: wrap ? "top" : "center", wrapText: wrap },
               border: SUM_BORDER };
           }
         }
