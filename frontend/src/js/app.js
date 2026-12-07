@@ -389,8 +389,8 @@
         '<td class="no">' + esc(it.no) + "</td>" +
         '<td class="name">' + esc(it.name) + "</td>" +
         '<td class="kind">' + esc(it.kind) + "</td>" +
-        '<td><input class="pct-input' + (empty ? " empty" : "") + '" type="number" step="0.1" min="0" max="200" data-idx="' + i +
-        '" value="' + (empty ? "" : (it.ratio * 100).toFixed(1)) + '" placeholder="%"></td>' +
+        '<td><span class="pct-box"><input class="pct-input' + (empty ? " empty" : "") + '" type="number" step="0.1" min="0" max="200" data-idx="' + i +
+        '" value="' + (empty ? "" : (it.ratio * 100).toFixed(1)) + '"><span class="pct-sign">%</span></span></td>' +
         "</tr>";
     }).join("");
     $("#ratioTable").innerHTML =

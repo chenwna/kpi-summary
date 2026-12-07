@@ -142,8 +142,11 @@ button:focus-visible{outline:1px solid var(--accent);outline-offset:1px}
 .ratio-table td.no{color:var(--muted);width:30px;text-align:center}
 .ratio-table td.name{max-width:150px}
 .ratio-table td.kind{color:var(--muted);font-size:10px;white-space:nowrap}
-.ratio-table .pct-input{width:64px;padding:3px 5px;border:1px solid var(--line-strong);border-radius:2px;
+.ratio-table .pct-box{position:relative;display:inline-block}
+.ratio-table .pct-input{width:64px;padding:3px 16px 3px 5px;border:1px solid var(--line-strong);border-radius:2px;
   font-size:11px;text-align:right;font-family:inherit}
+.ratio-table .pct-sign{position:absolute;right:5px;top:50%;transform:translateY(-50%);
+  font-size:11px;color:var(--muted);pointer-events:none}
 .ratio-table .pct-input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 1px var(--primary-soft)}
 .ratio-table .pct-input.empty{border-color:#e8b4ab;background:#fffafa}
 .ratio-table tr.match-row td{background:#f7fbf9}
