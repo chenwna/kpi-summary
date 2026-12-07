@@ -565,7 +565,7 @@
       } else {
         ratioCell = '<select class="sel' + (hasMap ? " auto" : "") + '" data-i="' + i + '"' +
           (hasMap ? ' title="' + esc(state.ratio.items[mi].name) + " " + pctText(state.ratio.items[mi].ratio) + '"' : "") +
-          '><option value="-1"' + (!hasMap ? " selected" : "") + ">（不关联·手填）</option>" + opts + "</select>";
+          '><option value="-1"' + (!hasMap ? " selected" : "") + ">（不关联指标）</option>" + opts + "</select>";
       }
 
       let note;
