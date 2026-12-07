@@ -1232,6 +1232,7 @@
     (sheets || []).forEach(sh => {
       const rows = [[sh.title], SUM_HEADS];
       const merges = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 11 } }];
+      const addFormulas = [];
       let r = 2;
       (sh.people || []).forEach(p => {
         const lines = Array.isArray(p.eventLines)
@@ -1240,6 +1241,7 @@
         if (!lines.length) lines.push("");
         const n = Math.max(3, lines.length);
         const addLines = Array.isArray(p.addSubLines) ? p.addSubLines : null;
+        const partsAll = Array.isArray(p.addSubParts) ? p.addSubParts : null;
         const addOf = k => {
           if (addLines) {
             const v = addLines[k];
@@ -1247,6 +1249,11 @@
           }
           return k === 0 && p.addSub != null ? p.addSub : "";
         };
+        for (let k = 0; k < n; k++) {
+          const ps = partsAll ? partsAll[k] : null;
+          if (!Array.isArray(ps) || !ps.length) continue;
+          addFormulas.push({ row: r + k, parts: ps.slice(0, 60), v: addOf(k) });
+        }
         rows.push([p.no, p.name, p.dept, p.post, lines[0], addOf(0), p.self,
           p.deptHead, p.leader, p.panel, p.exec, p.sign]);
         for (let k = 1; k < n; k++) {
@@ -1300,6 +1307,17 @@
           }
         }
       }
+      /* 加减分列写入 SUM 公式，打开 Excel 后可看到合计的计算过程 */
+      addFormulas.forEach(o => {
+        const addr = "F" + (o.row + 1);
+        const cell = ws[addr] || { t: "n", s: { border: SUM_BORDER } };
+        const sum = round(o.parts.reduce((s, x) => s + x, 0), 2);
+        cell.t = "n";
+        cell.v = typeof o.v === "number" ? o.v : sum;
+        cell.f = "SUM(" + o.parts.join(",") + ")";
+        cell.z = "0.00;-0.00;0";
+        ws[addr] = cell;
+      });
       ws["!ref"] = "A1:L" + rows.length;
       XLSX.utils.book_append_sheet(wb, ws, uniqueSheetName(wb, sh.name || "汇总"));
     });

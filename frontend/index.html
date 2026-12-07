@@ -9,6 +9,22 @@
 </head>
 <body>
 <div class="app">
+  <div class="app-quickbar">
+    <div class="ratio-pop-wrap" id="ratioPopWrap">
+      <button class="ratio-pop-btn" id="btnRatioPop" type="button" aria-haspopup="true" aria-expanded="false">
+        完成率核对
+      </button>
+      <div class="ratio-pop" id="ratioPop" hidden>
+        <div class="ratio-pop-head">
+          <span>完成率核对</span>
+          <span class="ratio-pop-count" id="ratioPopCount"></span>
+        </div>
+        <div class="ratio-pop-body">
+          <table class="ratio-table" id="ratioPopupTable"></table>
+        </div>
+      </div>
+    </div>
+  </div>
   <nav class="app-menubar" id="appMenubar" aria-label="主菜单">
     <div class="menu">
       <button class="menu-title" type="button" aria-haspopup="true" aria-expanded="false">文件</button>

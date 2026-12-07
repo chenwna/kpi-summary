@@ -373,9 +373,14 @@
   function renderRatio() {
     const card = $("#ratioCard");
     const chip = $("#chipRatio");
+    const popTable = $("#ratioPopupTable");
+    const popCount = $("#ratioPopCount");
     if (!state.ratio) {
       card.hidden = true;
       chip.hidden = true;
+      if (popCount) popCount.textContent = "未导入";
+      if (popTable) popTable.innerHTML =
+        '<tbody><tr><td class="ratio-pop-empty">尚未导入完成率表<br>可通过「导入 → 导入完成率表…」添加</td></tr></tbody>';
       return;
     }
     chip.hidden = false;
@@ -393,8 +398,12 @@
         '" value="' + (empty ? "" : Math.round(it.ratio * 100)) + '"><span class="pct-sign">%</span></span></td>' +
         "</tr>";
     }).join("");
-    $("#ratioTable").innerHTML =
-      "<thead><tr><th>序号</th><th>指标或事项</th><th>性质</th><th style='width:86px'>完成率</th></tr></thead><tbody>" + rows + "</tbody>";
+    const html =
+      "<thead><tr><th>序号</th><th>指标或事项</th><th>性质</th><th style='width:86px'>完成率</th></tr></thead><tbody>" +
+      rows + "</tbody>";
+    $("#ratioTable").innerHTML = html;
+    if (popTable) popTable.innerHTML = html;
+    if (popCount) popCount.textContent = state.ratio.items.length + " 项 · 可直接改百分比";
   }
 
   function deptName(p) {
@@ -655,20 +664,36 @@
       (typeof val === "number" && isFinite(val) ? String(r2(val, 2)) : "") + '"></td>';
   }
 
-  /* 每行加减分：手动改过按保存值；否则按行分类取对应合计，考核得分与自评得分分开，不混合 */
+  /* 每行加减分：手动改过按保存值；否则按行分类取对应合计，考核得分与自评得分分开，不混合。
+     同时返回 parts（各明细项），用于导出时写入 Excel SUM 公式。 */
   function sumAddLinesOf(p, lines, payload, res) {
     const key = sumKeyOf(p);
     const saved = state.sumAdd[key];
-    if (saved) return lines.map((_, i) => saved[i]);
+    if (saved) return { vals: lines.map((_, i) => saved[i]), parts: lines.map(() => null) };
     const vals = lines.map(() => undefined);
+    const parts = lines.map(() => null);
     const norm = s => String(s == null ? "" : s).replace(/\s+/g, "");
+    const sum = arr => r2(arr.reduce((s, x) => s + x, 0), 2);
     if (payload) {
       lines.forEach((line, i) => {
         const t = norm(line);
         if (!t) return;
-        if (t.indexOf("考核得分") >= 0) vals[i] = r2(payload.sumCheck || 0, 2);
-        else if (t.indexOf("自评") >= 0) vals[i] = r2(payload.sumSelf || 0, 2);
-        else if (t.indexOf("扣分制") >= 0) vals[i] = 0;
+        if (t.indexOf("考核得分") >= 0) {
+          const ps = (payload.rows || [])
+            .filter(r => typeof r.check === "number" && r.check !== 0)
+            .map(r => r2(r.check, 2));
+          parts[i] = ps;
+          vals[i] = sum(ps);
+        } else if (t.indexOf("自评") >= 0) {
+          const ps = (payload.rows || [])
+            .filter(r => typeof r.self === "number" && r.self !== 0)
+            .map(r => r2(r.self, 2));
+          parts[i] = ps;
+          vals[i] = sum(ps);
+        } else if (t.indexOf("扣分制") >= 0) {
+          vals[i] = 0;
+          parts[i] = [];
+        }
       });
       if (vals.every(v => v === undefined)) {
         /* 没有明确的“考核/自评”行时，把考核得分按指标名分配到对应事件行 */
@@ -678,14 +703,18 @@
           const v = typeof r.check === "number" ? r.check : 0;
           if (!k || !v) return;
           const idx = lines.findIndex(line => norm(line).indexOf(k) >= 0);
-          if (idx >= 0) vals[idx] = r2((vals[idx] || 0) + v, 2);
+          if (idx >= 0) {
+            vals[idx] = r2((vals[idx] || 0) + v, 2);
+            (parts[idx] = parts[idx] || []).push(r2(v, 2));
+          }
         });
       }
     }
     if (vals.every(v => v === undefined) && res && res.totalDeduct) {
       vals[0] = r2(res.totalDeduct, 2);
+      parts[0] = [vals[0]];
     }
-    return vals;
+    return { vals: vals, parts: parts };
   }
 
   function sumAddCell(key, line, val) {
@@ -761,7 +790,8 @@
         : (payload && payload.totalSelf != null ? payload.totalSelf
           : (payload ? r2(100 + payload.sumSelf, 2) : res.selfTotal));
       const lines = sumEventRowsOf(p);
-      const addLines = sumAddLinesOf(p, lines, payload, res);
+      const addCalc = sumAddLinesOf(p, lines, payload, res);
+      const addLines = addCalc.vals;
       const n = lines.length;
       h += '<tr data-pid="' + p.id + '">';
       h += '<td class="c" rowspan="' + n + '" tabindex="-1">' + (i + 1) + "</td>";
@@ -914,8 +944,17 @@
   bindDrop("#dzRatio", "#fileRatio", handleRatioFile, false);
   bindDrop("#dzKpi", "#fileKpi", handleKpiFiles, true);
 
-  $("#ratioTable").addEventListener("change", e => {
-    const inp = e.target.closest(".pct-input");
+  /* 完成率编辑：输入即时写入状态，change 后重绘（侧栏与弹层共用） */
+  document.addEventListener("input", e => {
+    const inp = e.target.closest && e.target.closest(".pct-input");
+    if (!inp || !state.ratio) return;
+    const idx = Number(inp.dataset.idx);
+    const v = inp.value === "" ? null : Number(inp.value) / 100;
+    state.ratio.items[idx].ratio = (v != null && isFinite(v)) ? v : null;
+    saveRatioState();
+  });
+  document.addEventListener("change", e => {
+    const inp = e.target.closest && e.target.closest(".pct-input");
     if (!inp || !state.ratio) return;
     const idx = Number(inp.dataset.idx);
     const v = inp.value === "" ? null : Number(inp.value) / 100;
@@ -923,6 +962,36 @@
     saveRatioState();
     render();
   });
+
+  /* 完成率核对弹层：菜单栏上方入口，鼠标离开 200ms 后自动收起 */
+  (function initRatioPop() {
+    const wrap = $("#ratioPopWrap"), pop = $("#ratioPop"), btn = $("#btnRatioPop");
+    if (!wrap || !pop || !btn) return;
+    let timer = null;
+    const open = () => {
+      clearTimeout(timer);
+      pop.hidden = false;
+      btn.setAttribute("aria-expanded", "true");
+    };
+    const close = () => {
+      if (pop.hidden) return;
+      const act = document.activeElement;
+      if (act && pop.contains(act) && act.blur) act.blur();
+      pop.hidden = true;
+      btn.setAttribute("aria-expanded", "false");
+    };
+    const schedule = () => { clearTimeout(timer); timer = setTimeout(close, 200); };
+    btn.addEventListener("click", e => {
+      e.stopPropagation();
+      if (pop.hidden) open(); else close();
+    });
+    wrap.addEventListener("mouseenter", () => clearTimeout(timer));
+    wrap.addEventListener("mouseleave", schedule);
+    document.addEventListener("click", e => {
+      if (!pop.hidden && !wrap.contains(e.target)) close();
+    });
+    document.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
+  })();
 
   let colDrag = null;
   document.addEventListener("pointerdown", e => {
@@ -1219,7 +1288,7 @@
         const res = computePerson(p);
         let payload = null;
         try { payload = buildSummaryPayload(p, res); } catch (err) { payload = null; }
-        const vals = sumAddLinesOf(p, lines, payload, res);
+        const vals = sumAddLinesOf(p, lines, payload, res).vals;
         vals[ctx.line] = "";
         state.sumAdd[key] = vals;
       } else if (ctx.field) {
@@ -1400,7 +1469,8 @@
           : (payload && payload.totalSelf != null ? payload.totalSelf
             : (payload ? r2(100 + payload.sumSelf, 2) : res.selfTotal));
         const lines = sumEventRowsOf(p);
-        const addLines = sumAddLinesOf(p, lines, payload, res);
+        const addCalc = sumAddLinesOf(p, lines, payload, res);
+        const addLines = addCalc.vals;
         const list = groups.get(dept);
         list.push({
           no: list.length + 1,
@@ -1411,6 +1481,7 @@
           eventLines: lines,
           addSub: addLines[0] !== undefined ? addLines[0] : res.totalDeduct,
           addSubLines: addLines,
+          addSubParts: addCalc.parts,
           self: self,
           deptHead: ev.deptHead,
           leader: ev.leader,
