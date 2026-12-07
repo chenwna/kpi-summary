@@ -471,6 +471,13 @@
       td.textContent = fmtScore(r.score);
       td.style.color = r.deduct < 0 ? "var(--bad)" : (r.deduct > 0 ? "var(--good)" : "inherit");
     });
+    scheduleSummaryRefresh();
+  }
+
+  let sumRefreshTimer = null;
+  function scheduleSummaryRefresh() {
+    clearTimeout(sumRefreshTimer);
+    sumRefreshTimer = setTimeout(() => { renderSummary(); }, 120);
   }
 
   function renderPerson() {
@@ -648,22 +655,34 @@
       (typeof val === "number" && isFinite(val) ? String(r2(val, 2)) : "") + '"></td>';
   }
 
-  /* 每行加减分：手动改过按保存值；否则按行内出现的指标项自动对应其扣分 */
+  /* 每行加减分：手动改过按保存值；否则按行分类取对应合计，考核得分与自评得分分开，不混合 */
   function sumAddLinesOf(p, lines, payload, res) {
     const key = sumKeyOf(p);
     const saved = state.sumAdd[key];
     if (saved) return lines.map((_, i) => saved[i]);
     const vals = lines.map(() => undefined);
     const norm = s => String(s == null ? "" : s).replace(/\s+/g, "");
-    const rows = payload && payload.rows ? payload.rows : [];
-    rows.forEach(r => {
-      const k = norm(r.key);
-      const v = typeof r.check === "number" ? r.check : 0;
-      if (!k || !v) return;
-      const idx = lines.findIndex(line => norm(line).indexOf(k) >= 0);
-      if (idx >= 0) vals[idx] = r2((vals[idx] || 0) + v, 2);
-    });
-    if (state.sumEvent[key] === undefined && vals.every(v => v === undefined) && res && res.totalDeduct) {
+    if (payload) {
+      lines.forEach((line, i) => {
+        const t = norm(line);
+        if (!t) return;
+        if (t.indexOf("考核得分") >= 0) vals[i] = r2(payload.sumCheck || 0, 2);
+        else if (t.indexOf("自评") >= 0) vals[i] = r2(payload.sumSelf || 0, 2);
+        else if (t.indexOf("扣分制") >= 0) vals[i] = 0;
+      });
+      if (vals.every(v => v === undefined)) {
+        /* 没有明确的“考核/自评”行时，把考核得分按指标名分配到对应事件行 */
+        const rows = payload.rows || [];
+        rows.forEach(r => {
+          const k = norm(r.key);
+          const v = typeof r.check === "number" ? r.check : 0;
+          if (!k || !v) return;
+          const idx = lines.findIndex(line => norm(line).indexOf(k) >= 0);
+          if (idx >= 0) vals[idx] = r2((vals[idx] || 0) + v, 2);
+        });
+      }
+    }
+    if (vals.every(v => v === undefined) && res && res.totalDeduct) {
       vals[0] = r2(res.totalDeduct, 2);
     }
     return vals;
