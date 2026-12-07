@@ -308,8 +308,24 @@
     }
   }
 
+  /* 读取完成率：优先按单元格百分比格式判断，避免 1.22（122%）被误当 1.22%，或 82 被当 8200% */
+  function ratioValue(ws, r, c) {
+    const cell = ws[XLSX.utils.encode_cell({ r: r, c: c })];
+    if (!cell || cell.v === undefined || cell.v === null || cell.v === "") return null;
+    const v = cell.v;
+    if (typeof v === "number" && isFinite(v)) {
+      const z = String(cell.z || "");
+      if (z.indexOf("%") >= 0) return v;   // 百分比格式：1.22 = 122%
+      if (v >= 0 && v <= 1) return v;      // 0.82 = 82%
+      if (v > 1 && v < 2) return v;        // 无格式的比例值：1.22 = 122%
+      if (v <= 1000) return v / 100;       // 百分数：82 = 82%，122 = 122%
+      return null;
+    }
+    return pct(v);
+  }
+
   function parseRatio(ab) {
-    const wb = READ.read(ab, { type: "array", cellDates: false });
+    const wb = READ.read(ab, { type: "array", cellDates: false, cellNF: true, cellStyles: true });
     const found = findSheet(wb, ["完成率", "指标或事项", "指标性质"]);
     if (!found) throw new Error("没有找到含「完成率 / 指标或事项」的表格，请确认上传的是公司指标完成率表");
     const ws = found.ws, range = found.range;
@@ -339,7 +355,7 @@
         no: cNo >= 0 ? text(cellVal(ws, r, cNo)) : String(items.length + 1),
         name: name.replace(/\s+/g, " "),
         kind: cKind >= 0 ? text(cellVal(ws, r, cKind)) : "",
-        ratio: pct(cellVal(ws, r, cRatio)),
+        ratio: ratioValue(ws, r, cRatio),
         raw: cellVal(ws, r, cRatio)
       });
     }
