@@ -1580,6 +1580,8 @@
     }
   });
 
+  $("#btnResetAll").addEventListener("click", () => $("#btnReset").click());
+
   $("#btnReset").addEventListener("click", () => {
     state.ratio = null; state.persons = []; state.maps = {}; state.manual = {}; state.active = 0; state.dept = null; state.collapsed = {}; state.edits = {};
     state.sumEval = {}; state.sumEvent = {}; state.sumAdd = {}; state.sumDept = null;
@@ -1740,8 +1742,7 @@
       if (!item || item.disabled) return;
       const act = item.dataset.action;
       closeMenus();
-      if (act === "reset") $("#btnReset").click();
-      else if (act === "importRatio") $("#fileRatio").click();
+      if (act === "importRatio") $("#fileRatio").click();
       else if (act === "importKpi") $("#fileKpi").click();
       else if (act === "view") showView(item.dataset.view);
       else if (act === "exportOne") $("#btnExportOne").click();
