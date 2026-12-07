@@ -819,14 +819,21 @@
 
   function renderList() {
     const el = $("#kpiList");
-    if (!state.persons.length) { el.innerHTML = ""; return; }
+    const popEl = $("#kpiListPop");
+    const popCount = $("#kpiPopCount");
+    if (!state.persons.length) {
+      el.innerHTML = "";
+      if (popCount) popCount.textContent = "未导入";
+      if (popEl) popEl.innerHTML = '<div class="ratio-pop-empty">尚未导入部门KPI表<br>点右上角上传按钮导入</div>';
+      return;
+    }
     const groups = new Map();
     state.persons.forEach((p, i) => {
       const dept = (p.model.info.dept || "").trim() || "未识别部门";
       if (!groups.has(dept)) groups.set(dept, []);
       groups.get(dept).push(i);
     });
-    el.innerHTML = Array.from(groups).map(([dept, idxs]) => {
+    const html = Array.from(groups).map(([dept, idxs]) => {
       const collapsed = !!state.collapsed[dept];
       return '<div class="file-group' + (collapsed ? " collapsed" : "") + '">' +
         '<div class="file-group-head" data-fold="' + esc(dept) + '" title="点击折叠/展开">' +
@@ -840,6 +847,9 @@
             '<button class="x" data-rm="' + i + '" title="移除">×</button></div>';
         }).join("") + "</div></div>";
     }).join("");
+    el.innerHTML = html;
+    if (popEl) popEl.innerHTML = html;
+    if (popCount) popCount.textContent = state.persons.length + " 人 · " + groups.size + " 个部门";
   }
 
   function render() {
@@ -963,40 +973,49 @@
     render();
   });
 
-  /* 完成率核对弹层：菜单栏上方入口，鼠标离开 200ms 后自动收起 */
-  (function initRatioPop() {
-    const wrap = $("#ratioPopWrap"), pop = $("#ratioPop"), btn = $("#btnRatioPop");
-    if (!wrap || !pop || !btn) return;
-    let timer = null;
-    const open = () => {
-      clearTimeout(timer);
-      pop.hidden = false;
-      btn.setAttribute("aria-expanded", "true");
-      const r = btn.getBoundingClientRect();
-      const w = Math.min(440, window.innerWidth - 16);
-      pop.style.width = w + "px";
-      let left = 0;
-      if (r.left + w + 8 > window.innerWidth) left = window.innerWidth - 8 - w - r.left;
-      pop.style.left = left + "px";
+  /* 菜单栏弹层（完成率核对 / 部门KPI表）：点击开合，鼠标离开 200ms 后自动收起 */
+  (function initMenuPops() {
+    const init = (wrapSel, popSel, btnSel, width) => {
+      const wrap = $(wrapSel), pop = $(popSel), btn = $(btnSel);
+      if (!wrap || !pop || !btn) return;
+      let timer = null;
+      const open = () => {
+        clearTimeout(timer);
+        pop.hidden = false;
+        btn.setAttribute("aria-expanded", "true");
+        const r = btn.getBoundingClientRect();
+        const w = Math.min(width, window.innerWidth - 16);
+        pop.style.width = w + "px";
+        let left = 0;
+        if (r.left + w + 8 > window.innerWidth) left = window.innerWidth - 8 - w - r.left;
+        pop.style.left = left + "px";
+      };
+      const close = () => {
+        if (pop.hidden) return;
+        const act = document.activeElement;
+        if (act && pop.contains(act) && act.blur) act.blur();
+        pop.hidden = true;
+        btn.setAttribute("aria-expanded", "false");
+      };
+      const schedule = () => { clearTimeout(timer); timer = setTimeout(close, 200); };
+      btn.addEventListener("click", e => {
+        e.stopPropagation();
+        if (pop.hidden) open(); else close();
+      });
+      wrap.addEventListener("mouseenter", () => clearTimeout(timer));
+      wrap.addEventListener("mouseleave", schedule);
+      document.addEventListener("click", e => {
+        if (!pop.hidden && !wrap.contains(e.target)) close();
+      });
+      document.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
     };
-    const close = () => {
-      if (pop.hidden) return;
-      const act = document.activeElement;
-      if (act && pop.contains(act) && act.blur) act.blur();
-      pop.hidden = true;
-      btn.setAttribute("aria-expanded", "false");
-    };
-    const schedule = () => { clearTimeout(timer); timer = setTimeout(close, 200); };
-    btn.addEventListener("click", e => {
+    init("#ratioPopWrap", "#ratioPop", "#btnRatioPop", 440);
+    init("#kpiPopWrap", "#kpiPop", "#btnKpiPop", 420);
+    const importBtn = $("#btnKpiPopImport");
+    if (importBtn) importBtn.addEventListener("click", e => {
       e.stopPropagation();
-      if (pop.hidden) open(); else close();
+      $("#fileKpi").click();
     });
-    wrap.addEventListener("mouseenter", () => clearTimeout(timer));
-    wrap.addEventListener("mouseleave", schedule);
-    document.addEventListener("click", e => {
-      if (!pop.hidden && !wrap.contains(e.target)) close();
-    });
-    document.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
   })();
 
   let colDrag = null;
