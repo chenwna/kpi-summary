@@ -351,6 +351,9 @@
       const name = text(cellVal(ws, r, cName));
       if (!name || name.length > 80) continue;
       if (name.indexOf("合计") >= 0 || name === "指标或事项") continue;
+      /* 跳过表尾的“制表 / 复核 / 审核”等签字栏，避免被当成指标 */
+      if (/^(制表|复核|审核|批准|填表|编制|审批)[：:]?$/.test(name)) continue;
+      if (/[：:]$/.test(name) && name.length <= 12) continue;
       items.push({
         no: cNo >= 0 ? text(cellVal(ws, r, cNo)) : String(items.length + 1),
         name: name.replace(/\s+/g, " "),
