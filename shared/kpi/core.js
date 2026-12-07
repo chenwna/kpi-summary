@@ -942,7 +942,7 @@
               const rAddr = COLS[model.cols.ratio] + dstRow;
               const oldR = ws[rAddr] || {};
               const rSt = oldR.s || st;
-              ws[rAddr] = { t: "n", v: r.ratio, s: rSt, z: "0.0%" };
+              ws[rAddr] = { t: "n", v: r.ratio, s: rSt, z: "0%" };
               f = "ROUND(" + scCol + dstRow + "*(" + rAddr + "-1),2)";
             } else {
               f = "ROUND(" + scCol + dstRow + "*(" + (Math.round(r.ratio * 10000) / 10000) + "-1),2)";
