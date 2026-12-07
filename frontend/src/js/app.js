@@ -375,17 +375,24 @@
     const chip = $("#chipRatio");
     const popTable = $("#ratioPopupTable");
     const popCount = $("#ratioPopCount");
+    const tip = $("#tipRatioFile");
     if (!state.ratio) {
       card.hidden = true;
       chip.hidden = true;
       if (popCount) popCount.textContent = "未导入";
       if (popTable) popTable.innerHTML =
         '<tbody><tr><td class="ratio-pop-empty">尚未导入完成率表<br>可通过「导入 → 导入完成率表…」添加</td></tr></tbody>';
+      if (tip) { tip.className = "menu-tip empty"; tip.textContent = "尚未导入完成率表"; }
       return;
     }
     chip.hidden = false;
     chip.innerHTML = '<div class="name">' + esc(state.ratio.file) + "</div>" +
       '<div style="color:var(--muted)">' + state.ratio.items.length + " 项指标</div>";
+    if (tip) {
+      tip.className = "menu-tip";
+      tip.innerHTML = "<b>" + esc(state.ratio.file) + "</b>" +
+        '<span class="cnt">' + state.ratio.items.length + " 项指标</span>";
+    }
     card.hidden = false;
     const used = usedRatioIdx();
     const rows = state.ratio.items.map((it, i) => {

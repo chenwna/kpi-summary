@@ -74,6 +74,15 @@ button:focus-visible{outline:1px solid var(--accent);outline-offset:1px}
 .menu-item:hover{background:var(--primary-soft)}
 .menu-item.checked::before{content:"✓";position:absolute;left:9px;top:6px;color:var(--accent);font-size:11px}
 .menu-item:disabled{color:#a6a6a6;background:none}
+/* 悬停预览：导入完成率表时显示当前已导入文件信息 */
+.menu-item .menu-tip{display:none;position:absolute;left:calc(100% + 10px);top:-5px;min-width:230px;max-width:340px;
+  padding:6px 9px;background:var(--good-soft);border:1px solid #cfe6d8;border-radius:3px;
+  font-size:11px;line-height:1.45;color:var(--ink);white-space:normal;
+  box-shadow:0 4px 12px rgba(0,0,0,.10);pointer-events:none;z-index:80}
+.menu-item:hover .menu-tip{display:block}
+.menu-tip b{font-weight:600;color:var(--good)}
+.menu-tip .cnt{color:var(--muted);margin-left:6px;white-space:nowrap}
+.menu-tip.empty{color:var(--muted)}
 .menu-sep{height:1px;background:var(--line);margin:4px 6px}
 
 /* 文档标签 */
