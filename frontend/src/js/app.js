@@ -618,7 +618,7 @@
       "，自评 " + fmt(r.self) + " 分").join("；");
     const lines = [];
     if (checks.length) {
-      lines.push("1. 考核得分：" + checkText + "，合计 " + fmt(raw.sumCheck) + " 分。");
+      lines.push("1. 考核得分：" + checkText + "。");
     }
     if (selfs.length) {
       lines.push((lines.length + 1) + ". 自评事件：" + selfText +
