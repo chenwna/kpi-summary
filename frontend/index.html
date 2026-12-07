@@ -35,12 +35,13 @@
         <button class="menu-item" type="button" data-action="view" data-view="summary">汇总表</button>
       </div>
     </div>
-    <div class="menu">
+    <div class="menu" id="menuExport">
       <button class="menu-title" type="button" aria-haspopup="true" aria-expanded="false">导出</button>
       <div class="menu-panel">
-        <button class="menu-item" type="button" data-action="exportOne" disabled>导出当前考核表</button>
-        <button class="menu-item" type="button" data-action="exportPersons" disabled>导出全部考核表</button>
-        <button class="menu-item" type="button" data-action="exportAll" disabled>导出汇总表</button>
+        <button class="menu-item" type="button" data-action="exportOne" data-scope="kpi" disabled>导出当前考核表</button>
+        <button class="menu-item" type="button" data-action="exportPersons" data-scope="kpi" disabled>导出全部考核表</button>
+        <button class="menu-item" type="button" data-action="exportSumCur" data-scope="summary" disabled hidden>导出当前汇总表</button>
+        <button class="menu-item" type="button" data-action="exportAll" data-scope="summary" disabled hidden>导出全部部门汇总表</button>
       </div>
     </div>
     <div class="ratio-pop-wrap" id="ratioPopWrap">
@@ -203,7 +204,8 @@
   <button id="btnReset" type="button">清空</button>
   <button id="btnExportOne" type="button" disabled>导出当前考核表</button>
   <button id="btnExportPersons" type="button" disabled>导出全部考核表</button>
-  <button id="btnExportAll" type="button" disabled>导出汇总表</button>
+  <button id="btnExportAll" type="button" disabled>导出全部部门汇总表</button>
+  <button id="btnExportSumCur" type="button" disabled>导出当前汇总表</button>
   <label><input type="checkbox" id="optManualHold" checked></label>
 </div>
 

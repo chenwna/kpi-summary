@@ -94,7 +94,7 @@ check("汇总表导出已接入", () => {
   const app = read("frontend/src/js/app.js");
   if (!app.includes("KPI.buildSummaryWorkbook")) throw new Error("界面未调用汇总表导出");
   const html = read("frontend/index.html");
-  if (!html.includes("导出汇总表")) throw new Error("按钮文案未更新");
+  if (!html.includes("导出当前汇总表") || !html.includes("导出全部部门汇总表")) throw new Error("按钮文案未更新");
 });
 
 check("构建产出单文件", () => {

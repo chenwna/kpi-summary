@@ -865,6 +865,7 @@
     $("#btnExportOne").disabled = !has;
     $("#btnExportPersons").disabled = !has;
     $("#btnExportAll").disabled = !has;
+    $("#btnExportSumCur").disabled = !has;
     syncChrome();
     renderRatio();
     renderList();
@@ -1441,6 +1442,39 @@
     }
   });
 
+  /* 汇总表导出的人员行：当前汇总表与全部部门汇总表共用，保证字段一致 */
+  function summaryPersonRow(p, no) {
+    const info = p.model.info || {};
+    const dept = (info.dept || "").trim() || "未识别部门";
+    const res = computePerson(p);
+    let payload = null;
+    try { payload = buildSummaryPayload(p, res); } catch (e) { payload = null; }
+    const ev = sumEvalOf(p);
+    const self = ev.self !== undefined ? ev.self
+      : (payload && payload.totalSelf != null ? payload.totalSelf
+        : (payload ? r2(100 + payload.sumSelf, 2) : res.selfTotal));
+    const lines = sumEventRowsOf(p);
+    const addCalc = sumAddLinesOf(p, lines, payload, res);
+    const addLines = addCalc.vals;
+    return {
+      no: no,
+      name: info.name || "未识别姓名",
+      dept: dept,
+      post: info.post || "",
+      event: lines.join("\n"),
+      eventLines: lines,
+      addSub: addLines[0] !== undefined ? addLines[0] : res.totalDeduct,
+      addSubLines: addLines,
+      addSubParts: addCalc.parts,
+      self: self,
+      deptHead: ev.deptHead,
+      leader: ev.leader,
+      panel: ev.panel,
+      exec: ev.exec,
+      sign: ev.sign || ""
+    };
+  }
+
   $("#btnExportOne").addEventListener("click", () => {
     const p = state.persons[state.active];
     if (!p) return;
@@ -1489,38 +1523,10 @@
     try {
       const groups = new Map();
       state.persons.forEach(p => {
-        const info = p.model.info;
-        const dept = (info.dept || "").trim() || "未识别部门";
+        const dept = (p.model.info.dept || "").trim() || "未识别部门";
         if (!groups.has(dept)) groups.set(dept, []);
-        const res = computePerson(p);
-        let payload = null;
-        try { payload = buildSummaryPayload(p, res); } catch (e) { payload = null; }
-        const key = sumKeyOf(p);
-        const ev = sumEvalOf(p);
-        const self = ev.self !== undefined ? ev.self
-          : (payload && payload.totalSelf != null ? payload.totalSelf
-            : (payload ? r2(100 + payload.sumSelf, 2) : res.selfTotal));
-        const lines = sumEventRowsOf(p);
-        const addCalc = sumAddLinesOf(p, lines, payload, res);
-        const addLines = addCalc.vals;
         const list = groups.get(dept);
-        list.push({
-          no: list.length + 1,
-          name: info.name || "未识别姓名",
-          dept: dept,
-          post: info.post || "",
-          event: lines.join("\n"),
-          eventLines: lines,
-          addSub: addLines[0] !== undefined ? addLines[0] : res.totalDeduct,
-          addSubLines: addLines,
-          addSubParts: addCalc.parts,
-          self: self,
-          deptHead: ev.deptHead,
-          leader: ev.leader,
-          panel: ev.panel,
-          exec: ev.exec,
-          sign: ev.sign || ""
-        });
+        list.push(summaryPersonRow(p, list.length + 1));
       });
 
       const now = new Date();
@@ -1548,6 +1554,27 @@
         files[fileName] = KPI.workbookBytes(wb);
       });
       downloadBytes(fflate.zipSync(files, { level: 6 }), rootName + ".zip", "application/zip");
+    } catch (e) {
+      toast("导出失败：" + (e.message || e), true);
+    }
+  });
+
+  /* 导出当前汇总表：按当前部门筛选范围导出页面展示的数据 */
+  $("#btnExportSumCur").addEventListener("click", () => {
+    if (!state.persons.length) return;
+    try {
+      const deptOf = p => (p.model.info.dept || "").trim() || "未识别部门";
+      const list = state.sumDept ? state.persons.filter(p => deptOf(p) === state.sumDept) : state.persons.slice();
+      if (!list.length) return;
+      const now = new Date();
+      const stamp = now.getFullYear() + ("0" + (now.getMonth() + 1)).slice(-2) + ("0" + now.getDate()).slice(-2);
+      const period = String((state.persons[0].model.info.period || "")).replace(/\s+/g, "") ||
+        (now.getFullYear() + "年" + (now.getMonth() + 1) + "月");
+      const label = state.sumDept || "全部";
+      const people = list.map((p, i) => summaryPersonRow(p, i + 1));
+      const title = period + "管理人员绩效考核结果统计表" + (state.sumDept ? "（" + state.sumDept + "）" : "");
+      const wb = KPI.buildSummaryWorkbook([{ name: label.slice(0, 28), title: title, people: people }]);
+      download(wb, safeName("汇总表-" + label + "-" + stamp) + ".xlsx");
     } catch (e) {
       toast("导出失败：" + (e.message || e), true);
     }
@@ -1582,6 +1609,10 @@
     });
     document.querySelectorAll('#appMenubar [data-action="view"]').forEach(el => {
       el.classList.toggle("checked", el.dataset.view === view);
+    });
+    /* 导出菜单按当前视图切换：明细页导出考核表，汇总页导出汇总表 */
+    document.querySelectorAll('#appMenubar [data-scope]').forEach(el => {
+      el.hidden = el.dataset.scope !== view;
     });
     if (isSum) renderSummary();
   }
@@ -1683,6 +1714,7 @@
     document.querySelectorAll('#appMenubar [data-action="exportOne"]').forEach(el => { el.disabled = !has; });
     document.querySelectorAll('#appMenubar [data-action="exportPersons"]').forEach(el => { el.disabled = !has; });
     document.querySelectorAll('#appMenubar [data-action="exportAll"]').forEach(el => { el.disabled = !has; });
+    document.querySelectorAll('#appMenubar [data-action="exportSumCur"]').forEach(el => { el.disabled = !has; });
   }
 
   const appMenubar = $("#appMenubar");
@@ -1714,6 +1746,7 @@
       else if (act === "view") showView(item.dataset.view);
       else if (act === "exportOne") $("#btnExportOne").click();
       else if (act === "exportPersons") $("#btnExportPersons").click();
+      else if (act === "exportSumCur") $("#btnExportSumCur").click();
       else if (act === "exportAll") $("#btnExportAll").click();
       else if (act === "toggleHold") {
         const cb = $("#optManualHold");
