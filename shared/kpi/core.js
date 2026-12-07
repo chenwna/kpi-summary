@@ -738,8 +738,8 @@
         origin = "手填";
         otherDeduct += deduct;
       } else if (ratio != null && r.scoreNum != null) {
-        const eff = ratio > 1 ? 1 : ratio;
-        deduct = round(r.scoreNum * eff - r.scoreNum, o.decimals);
+        /* 按完成率表实际值计算：低于 100% 按缺口扣分，超过 100% 按超出比例加分 */
+        deduct = round(r.scoreNum * ratio - r.scoreNum, o.decimals);
         origin = "自动";
         autoDeduct += deduct;
       } else {
@@ -924,9 +924,9 @@
               const oldR = ws[rAddr] || {};
               const rSt = oldR.s || st;
               ws[rAddr] = { t: "n", v: r.ratio, s: rSt, z: "0.0%" };
-              f = "ROUND(" + scCol + dstRow + "*(MIN(" + rAddr + ",1)-1),2)";
+              f = "ROUND(" + scCol + dstRow + "*(" + rAddr + "-1),2)";
             } else {
-              f = "ROUND(" + scCol + dstRow + "*(MIN(" + (Math.round(r.ratio * 10000) / 10000) + ",1)-1),2)";
+              f = "ROUND(" + scCol + dstRow + "*(" + (Math.round(r.ratio * 10000) / 10000) + "-1),2)";
             }
             ws[dstAddr] = { t: "n", v: r.deduct, f: f, s: st, z: tplFmt || "0.00;-0.00;0" };
             continue;
