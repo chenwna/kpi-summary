@@ -972,6 +972,12 @@
       clearTimeout(timer);
       pop.hidden = false;
       btn.setAttribute("aria-expanded", "true");
+      const r = btn.getBoundingClientRect();
+      const w = Math.min(440, window.innerWidth - 16);
+      pop.style.width = w + "px";
+      let left = 0;
+      if (r.left + w + 8 > window.innerWidth) left = window.innerWidth - 8 - w - r.left;
+      pop.style.left = left + "px";
     };
     const close = () => {
       if (pop.hidden) return;

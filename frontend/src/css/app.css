@@ -37,14 +37,11 @@ button:focus-visible{outline:1px solid var(--accent);outline-offset:1px}
 /* ---------- 应用外壳 ---------- */
 .app{display:flex;flex-direction:column;height:100vh;min-width:0}
 
-/* 完成率核对入口（位于菜单栏上方） */
-.app-quickbar{flex:0 0 32px;height:32px;display:flex;align-items:center;padding:0 8px;
-  background:#fafafa;border-bottom:1px solid var(--line);margin-bottom:8px;position:relative;z-index:45}
-.ratio-pop-wrap{position:relative;display:flex;align-items:center;height:100%}
-.ratio-pop-btn{height:24px;padding:0 10px;border:1px solid var(--line-strong);border-radius:3px;
-  background:#fff;font:inherit;font-size:12px;color:var(--ink);cursor:pointer}
-.ratio-pop-btn:hover{border-color:var(--accent);background:var(--primary-soft)}
-.ratio-pop-btn[aria-expanded="true"]{border-color:var(--accent);color:var(--accent);background:var(--primary-soft)}
+/* 完成率核对入口（位于菜单栏“导出”与“帮助”之间） */
+.ratio-pop-wrap{position:relative;display:flex;align-items:stretch;height:100%}
+.ratio-pop-btn{height:100%;padding:0 11px;border:0;border-radius:2px;background:transparent;
+  font:inherit;font-size:12px;color:var(--ink);cursor:default}
+.ratio-pop-btn:hover,.ratio-pop-btn[aria-expanded="true"]{background:#e5e5e5}
 .ratio-pop{position:absolute;top:calc(100% + 6px);left:0;width:440px;max-width:calc(100vw - 16px);
   max-height:60vh;display:flex;flex-direction:column;background:#fff;border:1px solid var(--line-strong);
   border-radius:4px;box-shadow:0 8px 24px rgba(0,0,0,.18);z-index:70}
