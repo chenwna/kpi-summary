@@ -106,7 +106,7 @@ button:focus-visible{outline:1px solid var(--accent);outline-offset:1px}
 .sb-item:last-child{border-right:0}
 
 /* ---------- 布局 ---------- */
-.layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:12px;width:100%;margin:0;
+.layout{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;width:100%;margin:0;
   padding:12px;align-items:start}
 .side{display:flex;flex-direction:column;gap:10px;min-width:0}
 .side-toggle{align-self:flex-end;display:inline-flex;align-items:center;gap:4px;padding:3px 8px;font-size:11px;
